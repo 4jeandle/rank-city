@@ -23,8 +23,8 @@ export async function timeline(day:string){
  const cats=await candidates()
  const sources=cats.map(({s,c})=>({s,key:c.key}))
  const h=await history({sources,rows:[],models:{},live:true,at:new Date().toISOString(),weeks:[]})
- if(h.warning||!h.weeks?.length)throw Error('EMPTY')
- return {weeks:h.weeks,rows:h.rows,sources}
+ if(h.warning||!h.rows.length)throw Error('EMPTY')
+ return {weeks:[...new Set(h.rows.flatMap(r=>Object.keys(r.h)))].sort().slice(-12),rows:h.rows,sources}
 }
 export async function latest(day:string){
  const rows:any[]=[],models:Record<string,string>={},sources:any[]=[]
@@ -54,6 +54,7 @@ export async function history(snapshot:Awaited<ReturnType<typeof latest>>){
  const h=await read('categories/'+encodeURIComponent(src.key)+'/history?language=ko&weeks=12&top=10')
  const weeks=h.weeks.map(w=>w.week_start)
  for(const p of h.points){
+ if(!Number.isInteger(p.rank)||p.rank<1||p.rank>10)continue
  const id=src.s+'-'+p.entity_id
  let row=rows.find(r=>r.id===id)
  if(!row){

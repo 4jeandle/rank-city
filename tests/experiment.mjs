@@ -52,3 +52,15 @@ test('historical points merge by category and id without changing live measureme
  assert.deepEqual(base.rows[0].h,{})
  assert.throws(()=>mergeHistory(base,{...h,sources:[]}))
 })
+test('late sector opens only when measured, ranks beyond 10 are excluded',async()=>{
+ const {mergeHistory,catalog,initial,advance}=await import('../lib/game.js')
+ const sources=[{s:0,key:'x'},{s:1,key:'y'}]
+ const data=mergeHistory({...sample,sources},{sources,weeks:['2026-12-27'],rows:[
+ {s:0,id:'0-0',h:{'2026-12-20':2,'2026-12-27':67}},
+ {s:1,id:'1-0',h:{'2026-12-27':3}}]})
+ const g=initial(data,'항구',0,true)
+ assert.deepEqual(data.weeks,['2026-12-20','2026-12-27'])
+ assert.equal(catalog(g)[0].id,'0-0')
+ assert.equal(catalog(advance(g))[0].id,'1-0')
+ assert.ok(advance(g).news.some(x=>x.includes('미측정')))
+})
