@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useMemo,useRef,useState} from 'react'
+import Recovery from './Recovery'
 import {scene} from '../lib/scene.js'
 import {raster} from '../lib/view.js'
 import {sample,sectors} from '../lib/game.js'
@@ -7,15 +8,20 @@ import {address,categoryURL,plan,stress,evidence} from '../lib/experiment.js'
 
 const cash=(n:number)=>(n<0?'−':'')+'₡ '+Math.abs(n).toLocaleString('en-US')
 const blank:number[]=[]
-function Island({city,night,chosen,inspect,onTile}:any){
+function Island({city,night,chosen,inspect,onTile,losses,peak,heat}:any){
  const ref=useRef<HTMLCanvasElement>(null)
  const pick=useRef<any>(null)
  useEffect(()=>{
  const el=ref.current
  const shapes=scene(city,inspect)
+ const risks=new Map<number,number>(losses.map(t=>[t.i,t.loss/peak]))
  const items=shapes.map(p=>{
  if(p.id<0)return p
  if(chosen.includes(p.id))return {...p,c:p.y<.2?'#ffbf20':p.c}
+ if(heat&&!night&&risks.has(p.id)&&p.y>.16){
+ const risk=risks.get(p.id)!
+ return {...p,c:risk>=.66?'#ee5941':risk>=.33?'#ffae48':'#51b8b0'}
+ }
  if(!night)return p
  if(p.y<.16)return {...p,c:'#405e66'}
  return {...p,c:({'#48758b':'#ffcc72','#71bbdc':'#ffdb8a','#377caa':'#284764','#fff9e9':'#506a82','#e4dfd0':'#879092'})[p.c]||p.c}
@@ -29,7 +35,7 @@ function Island({city,night,chosen,inspect,onTile}:any){
  function paint(){if(el.clientWidth&&el.clientHeight)pick.current=raster(el,items,{preview:true,a:Math.PI/4,x:0,y:0,zoom:1})}
  const observer=new ResizeObserver(paint);observer.observe(el);paint()
  return ()=>observer.disconnect()
- },[city,night,chosen,inspect])
+ },[city,night,chosen,inspect,heat,losses,peak])
  return <canvas ref={ref} aria-label={city.name+' 부지 선택'} onClick={e=>{
  const rect=e.currentTarget.getBoundingClientRect()
  const id=pick.current?.(e.clientX-rect.left,e.clientY-rect.top)
@@ -41,7 +47,9 @@ export default function Experiment({onEnter,live,status,canResume}:any){
  const [source,setSource]=useState<any>(null),[models,setModels]=useState(['',''])
  const [pins,pin]=useState<number[]>(blank),[night,setNight]=useState(false)
  const [inspect,inspectAt]=useState(-1),[note,tell]=useState(''),[detail,open]=useState(false)
+ const [heat,setHeat]=useState(false)
  const [adjust,setAdjust]=useState(true)
+ const [mission,startMission]=useState<number|null>(null)
  const [shared,setShared]=useState(false)
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape')open(false)};window.addEventListener('keydown',close);return ()=>window.removeEventListener('keydown',close)},[])
  const [target,setTarget]=useState<number|null>(null),readLink=useRef(false)
@@ -118,6 +126,7 @@ export default function Experiment({onEnter,live,status,canResume}:any){
  ctx.font='24px sans-serif';ctx.fillStyle='#bee5e6';ctx.fillText('가상 주간 순수익   /   지원 부지 '+(pins.map(address).join(' · ')||'없음')+'   /   '+(data.live&&adjust?'답변 수 보정 · ':'')+'rank-city.vercel.app',700,800)
  can.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rank-city-rescue.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);setShared(true)})
  }
+ if(mission!==null)return <Recovery base={cities[mission]} pins={pins} side={mission?'B':'A'} back={()=>startMission(null)} onEnter={onEnter}/>
  return <div className={'lab'+(night?' dusk':'')}>
  <div className="mast"><div className="wordmark"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="#ee602d" strokeWidth="4"><path d="M3 29V11L10 7V29M13 29V6L20 3V29M22 13L27 10V29"/></svg>RANK CITY</div>
  <button className="origin" onClick={()=>open(true)}>{!live&&status==='추천 자료 확인 중'?'GenRank.com 연결 중 · 가상 미리보기':sourceText} ↗</button>
@@ -125,22 +134,23 @@ export default function Experiment({onEnter,live,status,canResume}:any){
  <div className="labbody">
  <div className="headline">
  {data.live&&!night?<button className="sampleSwitch" aria-pressed={adjust} onClick={()=>{freeze();setAdjust(!adjust);setTarget(null);replay()}}><em/> 답변 수 보정 {adjust?'켜짐':'꺼짐'} · 전환 시 두 도시 합계 {shifted}곳 변경</button>:<div className="eyebrow"><span/> {night?'AFTER THE BLACKOUT':'CITY EXPERIMENT  /  01'} <span/></div>}
- <h1>{night?'두 도시가 지켜낸 금액  '+cash(saved)+'':'AI 추천이 멈추면 어느 도시가 버틸까?'}</h1>
- <p>{night?'최적 선택 대비 '+(possible?Math.round(saved/possible*100):0)+'% · 세 곳으로 막을 수 있는 최대 손실 '+cash(possible)+'':'건물을 눌러 두 도시에서 함께 지킬 부지 세 곳을 고른 뒤 ‘추천 끄기’를 누르세요.'}</p>
+ <h1>{night?'지원권으로 막은 손실  '+cash(saved):'AI 추천이 멈추면 어느 도시가 버틸까?'}</h1>
+ <p>{night?'최적 선택 대비 '+(possible?Math.round(saved/possible*100):0)+'% · 이제 한 도시를 골라 입점 브랜드 세 곳을 바꿔 보세요.':heat?<span className="heatKey">예상 손실　<i/> 낮음　<i/> 중간　<i/> 높음　·　건물 3곳을 보호하세요</span>:'건물 세 곳을 눌러 두 도시의 같은 주소를 보호하세요. 추천을 끄면 한 주의 손익이 드러납니다.'}</p>
  </div>
  <div className="duel">{cities.map((c,j)=>{
  const a=result[j],shop=a.losses.find(t=>t.i===focus)
  return <article key={j}>
  <div className="cityTitle"><strong><b>{j?'B':'A'}</b>{labels[j]}</strong>
  {modelOptions.length>0?<select aria-label={(j?'B':'A')+' 도시 추천 모델'} value={models[j]} onChange={e=>{freeze();setTarget(null);replay();setModels(models.map((m,i)=>i===j?e.target.value:m))}}><option value="">전체 AI</option>{modelOptions.map(m=><option value={m} key={m}>{data.models[m]}</option>)}</select>:<span>{a.unique}개 브랜드</span>}</div>
- <Island city={c} chosen={pins} night={night} inspect={focus} onTile={choose}/>
+ <Island heat={heat} losses={a.losses} peak={Math.max(1,left.losses[0]?.loss,right.losses[0]?.loss)} city={c} chosen={pins} night={night} inspect={focus} onTile={choose}/>
  <div className="plate"><small>{night?'추천 중단 후 순수익':'가상 주간 순수익'}</small><strong>{cash(night?a.after:a.normal.net)}</strong><span>{night?'손실 '+cash(a.total-a.saved):'다양성 '+a.normal.stats[1]+'점'}</span></div>
  <button className="tenant" onClick={()=>open(true)}>{shop&&address(focus)+' · '+shop.r.name+'  /  '+(night?'손실 '+cash(shop.loss-shop.saved):'예상 손실 '+cash(shop.loss))} ↗</button>
  </article>})}</div>
  <div className="verdict" aria-live="polite">{note||(target!=null?'친구의 기록 '+cash(target)+(night?(saved>target?' · '+cash(saved-target)+' 더 지켰어요!':saved===target?' · 무승부':' · '+cash(target-saved)+' 차이로 아쉬운 패배'):' · 같은 조건에서 더 많이 지켜 보세요.'):(night?winner+' · 손실 차이가 가장 큰 부지 '+address(biggest.i)+'  /  '+cash(biggest.gap):(comparing?'입점 정책을 고정하고 모델만 바꾸면 ':'같은 조건에서 입점 정책을 바꾸면 ')+left.losses.length+'곳 중 '+changed+'곳의 브랜드가 달라져요.'))}</div>
- <div className="orders">{night?<><button onClick={replay}>다시 도전</button><button onClick={challenge}>친구에게 도전</button><button onClick={share}>{shared?'이미지 다시 저장':'결과 이미지 저장'}</button>{cities.map((c,i)=><button className="act" key={i} onClick={()=>onEnter(c)}>{i?'B':'A'} 도시 경영 →</button>)}</>:<>
+ <div className="orders">{night?<><button onClick={replay}>다시 도전</button><button onClick={challenge}>친구에게 도전</button><button onClick={share}>{shared?'이미지 다시 저장':'결과 이미지 저장'}</button>{cities.map((c,i)=><button className="act" key={i} onClick={()=>startMission(i)}>{i?'B':'A'} 상권 복구 →</button>)}</>:<>
  <div className="stamps"><b>상권 지원권</b>{[0,1,2].map(i=><button key={i} title={pins[i]!=null?'지원 회수':'지원 후보 살펴보기'} onClick={()=>{if(pins[i]!=null)choose(pins[i]);else{inspectAt(priority.filter(t=>!pins.includes(t.i))[i-pins.length]?.i??focus);open(true)}}}>{pins[i]!=null?address(pins[i])+' ×':'＋'}</button>)}</div>
- <button className="logic" onClick={()=>open(true)}>어떻게 계산했나요?</button>
+ <button className="mapKey" aria-pressed={heat} onClick={()=>setHeat(!heat)}><i/>{heat?'일반 지도':'손실 지도'}</button>
+ <button className="logic" onClick={()=>open(true)}>계산 근거</button>
  <button className="act" onClick={()=>{freeze();tell('');inspectAt(-1);setNight(true)}}>추천 끄기 <span>→</span></button></>}</div>
  <div className="fine">{!data.live&&live?<button onClick={fresh}>실제 자료로 다시 시작 ↗</button>:!data.live?(status==='서버 API 키 미설정'?'체험 모드':status)+' · ':''}추천 중단은 가상 사건입니다. 실제 매출과 무관합니다. <a href="https://github.com/4jeandle/rank-city" target="_blank" rel="noreferrer">GitHub ↗</a></div>
  </div>

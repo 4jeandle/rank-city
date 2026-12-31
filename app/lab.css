@@ -39,3 +39,10 @@
 .lab .sampleSwitch[aria-pressed=true] em{background:#138271}
 .sampleSwitch[aria-pressed=true] em:after{left:13px}
 @media(max-width:760px){.lab .sampleSwitch{font-size:11px}.headline{padding-top:12px}.cityTitle select{max-width:95%;padding:5px 4px;font-size:12px}.cityTitle{flex-direction:column}}
+.lab .mapKey{font-size:13px;font-weight:750;background:#e4f0ee;display:flex;align-items:center;gap:7px;padding:10px 13px;color:#234758}
+.lab .mapKey[aria-pressed=true]{background:#18384a;color:#fff}
+.heatKey i,.lab .mapKey i{display:inline-block;vertical-align:middle;border-radius:50%;width:11px;height:11px;background:#51b8b0;box-shadow:0 0 0 1.5px #fff}
+.heatKey i:nth-child(2){background:#ffae48}
+.heatKey i:nth-child(3){background:#ee5941}
+.lab .mapKey i{background:linear-gradient(90deg,#51b8b0 33%,#ffae48 33% 66%,#ee5941 66%);width:18px;border-radius:4px}
+@media(max-width:760px){.lab .mapKey{font-size:11px;padding:6px 9px}.lab .logic{width:auto}.heatKey{font-size:11px}.orders .stamps{justify-content:center;width:100%}}
