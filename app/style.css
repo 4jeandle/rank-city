@@ -48,3 +48,5 @@ section,section.left{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;
 }
 @media(max-width:800px){aside button{min-width:calc(100% / 9);font-size:9px}aside button span{white-space:nowrap;letter-spacing:-.65px}}
 @media(max-width:420px){.stat svg{display:none}.stat small{font-size:11px}}
+@media(max-width:1100px){header .money{font-size:13px;letter-spacing:-.6px}}
+@media(max-width:400px){header .money{font-size:12px}header .name{max-width:65px}}

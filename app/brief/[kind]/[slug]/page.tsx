@@ -1,3 +1,4 @@
+import {fullWon} from '../../../../lib/won.js'
 import {lookup} from '../../../../lib/brief'
 import {pathFor,splits} from '../../../../lib/opening.js'
 import {categoryURL,address} from '../../../../lib/experiment.js'
@@ -25,9 +26,9 @@ export default async function Brief({params}:any){
  <p>후보 {turn.rows.length}곳을 모두 측정한 AI {comparable.length}곳 중 {count}곳에서 {turn.rows[0].name}보다 언급률이 높은 후보가 있었습니다. 동률은 역전에서 제외하고, 이번 후보만 비교했습니다.</p>
  <details><summary>모델별 언급 수와 답변 수 보기</summary>{comparable.map(m=><p key={String(m.name)}><strong>{String(m.name)}</strong><br/>{turn.rows.map((r,j)=>r.name+' '+m.values[j].join('/')).join(' · ')}</p>)}</details></>}
  <h2>가상 실험 · {address(turn.i)}에 한 곳씩 열어 보면</h2>
- <p>게임에서 경쟁 매장 수를 설정해 도시 전체의 주간 순수익 변화를 계산했습니다. 실제 매출과 무관합니다.</p>
- <div className="opTally">{turn.options.map(o=><span key={o.r.id}><a href={pathFor('brand',o.r.id)}>{o.r.name} · 기존 {o.count}곳</a><b>{o.delta>0?'+':''}{o.delta} ₡ / 주</b></span>)}</div>
- <p>가장 유리한 {best.r.name} 입점과 추천 1위 입점의 차이는 주당 {best.delta-turn.options[0].delta} ₡입니다.</p>
+ <p>게임에서 경쟁 매장 수를 설정해 도시 전체의 주간 순수익 변화를 계산했습니다. 모든 원화 금액은 가상이며 실제 매출과 무관합니다.</p>
+ <div className="opTally">{turn.options.map(o=><span key={o.r.id}><a href={pathFor('brand',o.r.id)}>{o.r.name} · 기존 {o.count}곳</a><b>{o.delta>0?'+':''}{fullWon(o.delta)} / 주</b></span>)}</div>
+ <p>가장 유리한 {best.r.name} 입점과 추천 1위 입점의 차이는 주당 {fullWon(best.delta-turn.options[0].delta)}입니다.</p>
  <a className="opGo" href={'/?district='+encodeURIComponent(src.key)}>이 상권으로 게임 시작 →</a>
  <a href={pathFor('mission',src.key)}>도전 질문과 계산법</a><a href="/">홈</a>
  <h2>다른 상권 둘러보기</h2>{all.map(g=><a key={g.s} href={pathFor('district',g.src.key)}>{g.src.name}</a>)}

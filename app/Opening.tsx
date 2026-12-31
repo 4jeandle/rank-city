@@ -5,7 +5,7 @@ import {play,groups,signal,pathFor,splits} from '../lib/opening.js'
 import {address,categoryURL} from '../lib/experiment.js'
 import {Miniature} from './Recovery'
 
-const f=(n:number)=>(n>0?'+':'')+n.toLocaleString('en-US')
+import {won,wonDelta as f} from '../lib/won.js'
 export default function Opening({live,status,first,onEnter,canResume,lab}:any){
  const [fixed,lock]=useState(null),[picks,set]=useState<string[]>([]),[step,next]=useState(0)
  const [msg,tell]=useState(''),[shown,show]=useState(false)
@@ -28,7 +28,7 @@ export default function Opening({live,status,first,onEnter,canResume,lab}:any){
  const url=new URL('/',location.origin)
  if(!src){tell('실제 자료로 도전할 때 기록을 공유할 수 있어요.');return}
  url.searchParams.set('district',rounds[0].src.key)
- const text='RANK CITY · '+(src?src.to+' 주 기준 GenRank.com':'테스트')+' / AI 1위만 고른 도시와 내 도시의 가상 주간 순수익 차이 '+f(margin)+' ₡. 같은 상권에 도전해 보세요! '+url.href
+ const text='RANK CITY · '+(src?src.to+' 주 기준 GenRank.com':'테스트')+' / AI 1위만 고른 도시와 내 도시의 가상 주간 순수익 차이 '+f(margin)+'. 같은 상권에 도전해 보세요! '+url.href
  try{await navigator.clipboard.writeText(text);tell('기록과 도전 주소를 복사했어요. 측정 주가 바뀌면 후보도 바뀝니다.')}catch{window.prompt('도전 기록 복사',text)}
  }
  return <div className="opening">
@@ -40,23 +40,23 @@ export default function Opening({live,status,first,onEnter,canResume,lab}:any){
  <p>{selected&&last?'같은 도시에서 1위 브랜드만 입점시킨 경우와 비교했어요.':'가게를 '+rounds.length+'번 골라 1위만 고른 도시와 겨뤄요. 같은 가게가 많으면 손님이 나뉘어요.'}</p></div>
  <Miniature city={city} hot={[]} edits={selected?[{i}]:[]} select={()=>show(!shown)} focus={i} review={!!selected}/>
  <button className="opLabel" onClick={()=>show(!shown)}>{address(i)}　{selected?row.name+' 개점':'입점 예정지'}　{shown?'−':'＋'}</button>
- {shown&&<p className="opHint">새봄시 · 보유 ₡ {city.cash.toLocaleString('en-US')} · 주간 순수익 ₡ {calc(city).net.toLocaleString('en-US')}<br/>건설비는 자금에서 한 번 차감하며 승부는 도시 전체의 주간 순수익으로 정해요.</p>}
+ {shown&&<p className="opHint">새봄시 · 보유 {won(city.cash)} · 주간 순수익 {won(calc(city).net)}<br/>건설비는 자금에서 한 번 차감하며 승부는 도시 전체의 주간 순수익으로 정해요.</p>}
  </div>
  <div className="opBoard">
  <div className="opPaper">
  <div className="opLine"><strong>{name} · {address(i)}</strong><span>{rounds.map((_,k)=><i key={k} className={k<=step?'on':''}/>)}</span></div>
  {!selected?<><h2>어느 가게를 열까요?</h2><p>브랜드를 누르면 바로 문을 열어요.</p>
- <div className="opChoices">{options.map(o=><button key={o.r.id} onClick={()=>choose(o.r.id)}><b>{o.r.rank}위</b><span><strong>{o.r.name}</strong><small>도시 내 {o.count}곳 · 건설비 ₡ {(city.cash-o.next.cash).toLocaleString('en-US')}</small></span><em>→</em></button>)}</div>
- <p>순위는 {src?'GenRank.com 한국 지수':'테스트 값'}예요. 매장 수와 수익은 게임에서 계산해요.</p></>:
+ <div className="opChoices">{options.map(o=><button key={o.r.id} onClick={()=>choose(o.r.id)}><b>{o.r.rank}위</b><span><strong>{o.r.name}</strong><small>도시 내 {o.count}곳 · 건설비 {won((city.cash-o.next.cash))}</small></span><em>→</em></button>)}</div>
+ <p>순위는 {src?'GenRank.com 한국 지수':'테스트 값'}예요. 매장 수와 원화 금액은 가상이에요.</p></>:
  <div aria-live="polite">
  <h2>{row.name} 입점</h2>
- <p>{score>0?'1위 대신 이 가게를 열어 주간 순수익이 '+score.toLocaleString('en-US')+' ₡ 더 높아요.':score<0?'1위를 고른 경우보다 주간 순수익이 '+(-score).toLocaleString('en-US')+' ₡ 적어요.':best.net>selected.net?best.r.name+'을 열면 매주 '+(best.net-selected.net).toLocaleString('en-US')+' ₡ 더 벌 수 있었어요.':'이 자리에서 가장 많이 버는 선택이에요.'}</p>
- {last?<div className="opTally"><span>내 도시 <b>₡ {calc(city).net.toLocaleString('en-US')}</b></span><span>1위만 고른 도시 <b>₡ {calc(ai).net.toLocaleString('en-US')}</b></span><strong>주간 차이　{f(margin)} ₡</strong></div>:<div className="opTally"><small>입점 전과 비교한 도시 순수익 변화</small>{options.map(o=><span key={o.r.id}>{o===selected?'✓ ':''}{o.r.name}<b>{f(o.delta)} ₡ / 주</b></span>)}</div>}
+ <p>{score>0?'1위 대신 이 가게를 열어 주간 순수익이 '+won(score)+' 더 높아요.':score<0?'1위를 고른 경우보다 주간 순수익이 '+won((-score))+' 적어요.':best.net>selected.net?best.r.name+'을 열면 매주 '+won((best.net-selected.net))+' 더 벌 수 있었어요.':'이 자리에서 가장 많이 버는 선택이에요.'}</p>
+ {last?<div className="opTally"><span>내 도시 <b>{won(calc(city).net)}</b></span><span>1위만 고른 도시 <b>{won(calc(ai).net)}</b></span><strong>주간 차이　{f(margin)}</strong></div>:<div className="opTally"><small>입점 전과 비교한 도시 순수익 변화</small>{options.map(o=><span key={o.r.id}>{o===selected?'✓ ':''}{o.r.name}<b>{f(o.delta)} / 주</b></span>)}</div>}
  {ev&&<div className="opFact"><strong>{row.name} 언급률 차이 {ev.gap}%p</strong><br/>{ev.high.name} {ev.high.mentions}/{ev.high.answers}건 · {ev.low.name} {ev.low.mentions}/{ev.low.answers}건<br/>{comparable.length>0&&<>후보 {options.length}곳 중 종합 1위가 다른 후보에 밀린 AI는 {comparable.length}곳 중 {count}곳이에요.<br/></>}<a href={pathFor('brand',row.id)} target="_blank" rel="noreferrer">모델 {ev.total}곳의 응답 근거 ↗</a></div>}
  <button className="opGo" onClick={()=>last?enter():next(step+1)}>{last?'이 도시 계속 키우기':'다음 가게 고르기'} →</button>
  <div className="opSub">{last&&<button onClick={restart}>처음부터</button>}<button onClick={()=>{set(picks.slice(0,-1));tell('')}}>다시 고르기</button>{last&&src&&<button onClick={share}>친구에게 도전</button>}</div>
  {msg&&<p>{msg}</p>}</div>}
  </div>
- <div className="opBy">{src?<><a href={categoryURL(src.key)} target="_blank" rel="noreferrer">출처 GenRank.com · {src.from} ~ {src.to} ↗</a>{src.stale?' · 이전 자료':''}<br/><a href={pathFor('district',src.key)} target="_blank" rel="noreferrer">이 상권 분석</a>　·　<a href={pathFor('mission',src.key)} target="_blank" rel="noreferrer">게임 계산법</a></>:<>테스트 데이터 · {live?'실제 자료 준비됨':status} <button onClick={()=>live?restart():location.reload()}>{live?'다시 시작':'재시도'}</button></>}<br/>매주 새 지수로 도전 · 실제 매출과 무관합니다.　<a href="https://github.com/4jeandle/rank-city">GitHub ↗</a></div>
+ <div className="opBy">{src?<><a href={categoryURL(src.key)} target="_blank" rel="noreferrer">출처 GenRank.com · {src.from} ~ {src.to} ↗</a>{src.stale?' · 이전 자료':''}<br/><a href={pathFor('district',src.key)} target="_blank" rel="noreferrer">이 상권 분석</a>　·　<a href={pathFor('mission',src.key)} target="_blank" rel="noreferrer">게임 계산법</a></>:<>테스트 데이터 · {live?'실제 자료 준비됨':status} <button onClick={()=>live?restart():location.reload()}>{live?'다시 시작':'재시도'}</button></>}<br/>매주 새 지수로 도전 · 가상 원화 · 실제 매출과 무관합니다.　<a href="https://github.com/4jeandle/rank-city">GitHub ↗</a></div>
  </div></div></div>
 }

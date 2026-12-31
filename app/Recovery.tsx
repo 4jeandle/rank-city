@@ -10,7 +10,7 @@ import {LIMIT,offers,report,settle} from '../lib/recovery.js'
 
 const number=(v:number)=>v.toLocaleString('en-US')
 const delta=(v:number)=>(v>0?'+':'')+number(v)
-const money=(v:number)=>(v<0?'−':'')+'₡ '+number(Math.abs(v))
+import {won as money,wonDelta} from '../lib/won.js'
 
 export function Miniature({city,focus,hot,edits,select,review}:any){
  const [mode,setMode]=useState(false),[angle,rotate]=useState(1)
@@ -87,29 +87,29 @@ export default function Recovery({base,pins,side,back,onEnter}:any){
  <p>{ready?'같은 주차와 지원 부지로 다시 계산했습니다.':'지도에서 건물을 고르세요. 빨간 표식은 추천 중단 후 순수익이 가장 낮은 점포입니다.'}</p></div>
  <Miniature city={city} focus={ready?-1:i} hot={hot} edits={edits} review={ready} select={select}/>
  <div className="mapKey"><span>● 저수익</span><span>● 선택</span><span>● 교체 완료</span></div>
- <div className="rcMeters" aria-live="polite">{nextStats.map(([label,prev,next],k)=><div key={k}><small>{label}</small><b>{k===2?next+'점':money(Number(next))}</b><em className={next<prev?'debit':''}>{delta(Number(next)-Number(prev))}{k===2?'점':''}</em></div>)}</div>
- <div className="rcFoot">{base.data.live?'출처 GenRank.com · '+base.data.sources[0].to+' 주 기준':'테스트 데이터'} · 지원 부지 {pins.map(address).join(', ')||'없음'} · 교체 비용 면제</div>
+ <div className="rcMeters" aria-live="polite">{nextStats.map(([label,prev,next],k)=><div key={k}><small>{label}</small><b>{k===2?next+'점':money(Number(next))}</b><em className={next<prev?'debit':''}>{k===2?delta(Number(next)-Number(prev))+'점':wonDelta(Number(next)-Number(prev))}</em></div>)}</div>
+ <div className="rcFoot">{base.data.live?'출처 GenRank.com · '+base.data.sources[0].to+' 주 기준':'테스트 데이터'} · 지원 부지 {pins.map(address).join(', ')||'없음'} · 가상 원화 · 교체 비용 면제</div>
  </div>
  <div className="rcPanel">
  <div className="rcGoals"><div><strong>복구 목표</strong><b>{stars} / 3</b></div>
- {['중단 손익 '+number(goal)+' 이상 개선','평시 손익 '+money(normalFloor)+' 이상 유지','다양성 '+before.normal.stats[1]+'점 이상 유지'].map((t,k)=><span key={k} className={goals[k]?'met':''}>{goals[k]?'✓':'○'} {t}</span>)}</div>
+ {['중단 손익 '+money(goal)+' 이상 개선','평시 손익 '+money(normalFloor)+' 이상 유지','다양성 '+before.normal.stats[1]+'점 이상 유지'].map((t,k)=><span key={k} className={goals[k]?'met':''}>{goals[k]?'✓':'○'} {t}</span>)}</div>
  {ready?<div className="rcSummary">
  <small>추천 중단 후 순수익</small>
  <h2>{money(before.after)} → {money(after.after)}</h2>
- <p>{gain>=0?'같은 위기에서 '+number(gain)+'만큼 더 지켰습니다.':'기존 배치보다 손익이 '+number(-gain)+' 줄었습니다.'}</p>
+ <p>{gain>=0?'같은 위기에서 '+money(gain)+'만큼 더 지켰습니다.':'기존 배치보다 손익이 '+money(-gain)+' 줄었습니다.'}</p>
  {edits.map(e=><div key={e.i}><b>{address(e.i)}</b> {before.losses.find(t=>t.i===e.i)?.r.name} → {after.losses.find(t=>t.i===e.i)?.r.name}</div>)}
  <p>1주차 위기 손익을 한 번 반영합니다. 2주차는 자금 {money(base.cash+after.after)}로 시작합니다. 기존 실험 도시 저장은 교체되고 일반 도시는 유지됩니다.</p>
  <button className="rcMain" onClick={enter}>이 배치로 2주차 시작 →</button>
  <button onClick={()=>update(edits.length===LIMIT?edits.slice(0,-1):edits)}>수정하기</button><button onClick={()=>update([])}>처음부터</button>
  </div>:<>
  <div className="rcPick">
- <div className="rcQuick">{hot.map(t=><button key={t.i} className={t.i===i?'picked':''} onClick={()=>select(t.i)}>{address(t.i)} · {delta(t.net-t.loss+t.saved)}</button>)}</div>
+ <div className="rcQuick">{hot.map(t=><button key={t.i} className={t.i===i?'picked':''} onClick={()=>select(t.i)}>{address(t.i)} · {wonDelta(t.net-t.loss+t.saved)}</button>)}</div>
  <h2>{address(i)}　{now?.r.name}</h2>
  <p>{hint||('점포 손익 '+money(now.net-now.loss+now.saved)+' · 같은 브랜드 '+after.losses.filter(t=>t.id===now.id).length+'곳'+(pins.includes(i)?' · 지원 부지':''))}</p>
  <label>입점 후보<select value={filter} onChange={e=>{by(Number(e.target.value));setCandidate('')}}><option value={-1}>모든 업종</option>{sectors.map((s,n)=>list.some(x=>x.r.s===n)?<option value={n} key={s}>{s}</option>:null)}</select></label>
  <small>교체 시 도시 전체 손익 변화 · 중단 / 평시</small>
  <div className="rcList">{options.map(o=><button key={o.r.id} aria-pressed={selected===o} onClick={()=>setCandidate(o.r.id)}>
- <span><i style={{background:colors[o.r.s]}}/>{o.r.name}</span><b>{delta(o.delta)}</b><span>{delta(o.regular)}</span></button>)}</div>
+ <span><i style={{background:colors[o.r.s]}}/>{o.r.name}</span><b>{wonDelta(o.delta)}</b><span>{wonDelta(o.regular)}</span></button>)}</div>
  {selected&&<div className="rcFact">{sectors[selected.r.s]} · {selected.r.rank}위 · 언급 {selected.r.counts?.join('/')??Math.round(selected.r.f*100)+'%'} · 다양성 {delta(selected.diversity)}점
  {src&&<a href={categoryURL(src.key)} target="_blank" rel="noreferrer">GenRank.com ↗</a>}</div>}
  </div>

@@ -6,7 +6,7 @@ import {raster} from '../lib/view.js'
 import {sample,sectors} from '../lib/game.js'
 import {address,categoryURL,plan,stress,evidence} from '../lib/experiment.js'
 
-const cash=(n:number)=>(n<0?'−':'')+'₡ '+Math.abs(n).toLocaleString('en-US')
+import {won as cash} from '../lib/won.js'
 const blank:number[]=[]
 function Island({city,night,chosen,inspect,onTile,losses,peak,heat}:any){
  const ref=useRef<HTMLCanvasElement>(null)
@@ -115,13 +115,13 @@ export default function Experiment({home,onEnter,live,status,canResume}:any){
  const ctx=can.getContext('2d')!
  ctx.fillStyle='#183444';ctx.fillRect(0,0,1400,860)
  ctx.fillStyle='white';ctx.font='bold 32px sans-serif';ctx.fillText('RANK CITY     /     '+sourceText,55,68)
- ctx.font='bold 51px sans-serif';ctx.fillText('AI 추천이 끊긴 한 주, '+cash(saved)+' 방어',55,150)
+ ctx.font='bold 51px sans-serif';ctx.fillText('AI 추천이 끊긴 한 주, '+cash(saved)+' 방어',55,150,1280)
  document.querySelectorAll<HTMLCanvasElement>('.duel canvas').forEach((el,i)=>{
  const k=Math.min(650/el.width,430/el.height)
  ctx.drawImage(el,350+i*700-el.width*k/2,400-el.height*k/2,el.width*k,el.height*k)
  ctx.textAlign='center';ctx.font='bold 29px sans-serif';ctx.fillStyle='#ffffff'
  ctx.fillText(labels[i]+'   ·   '+(data.models[models[i]]||'전체'),350+i*700,657)
- ctx.fillText(cash(result[i].normal.net)+' → '+cash(result[i].after),350+i*700,712)
+ ctx.fillText(cash(result[i].normal.net)+' → '+cash(result[i].after),350+i*700,712,650)
  })
  ctx.font='24px sans-serif';ctx.fillStyle='#bee5e6';ctx.fillText('가상 주간 순수익   /   지원 부지 '+(pins.map(address).join(' · ')||'없음')+'   /   '+(data.live&&adjust?'답변 수 보정 · ':'')+'rank-city.vercel.app',700,800)
  can.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rank-city-rescue.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);setShared(true)})
@@ -152,7 +152,7 @@ export default function Experiment({home,onEnter,live,status,canResume}:any){
  <button className="mapKey" aria-pressed={heat} onClick={()=>setHeat(!heat)}><i/>{heat?'일반 지도':'손실 지도'}</button>
  <button className="logic" onClick={()=>open(true)}>계산 근거</button>
  <button className="act" onClick={()=>{freeze();tell('');inspectAt(-1);setNight(true)}}>추천 끄기 <span>→</span></button></>}</div>
- <div className="fine">{!data.live&&live?<button onClick={fresh}>실제 자료로 다시 시작 ↗</button>:!data.live?(status==='서버 API 키 미설정'?'체험 모드':status)+' · ':''}추천 중단은 가상 사건입니다. 실제 매출과 무관합니다. <a href="https://github.com/4jeandle/rank-city" target="_blank" rel="noreferrer">GitHub ↗</a></div>
+ <div className="fine">{!data.live&&live?<button onClick={fresh}>실제 자료로 다시 시작 ↗</button>:!data.live?(status==='서버 API 키 미설정'?'체험 모드':status)+' · ':''}추천 중단과 원화 금액은 가상입니다. 실제 매출과 무관합니다. <a href="https://github.com/4jeandle/rank-city" target="_blank" rel="noreferrer">GitHub ↗</a></div>
  </div>
  {detail&&<div className="veil" onClick={()=>open(false)}><div role="dialog" aria-modal="true" aria-label="부지 조사" className="report" onClick={e=>e.stopPropagation()}>
  <button className="dismiss" onClick={()=>open(false)} aria-label="닫기">×</button>

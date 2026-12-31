@@ -32,3 +32,7 @@
 .rcField{margin-bottom:12px}.rcMeters{padding:8px;border-radius:15px}.rcMeters small,.rcMeters em{font-size:10px}.rcFoot{font-size:10px;margin-top:9px}.mapKey{font-size:10px;margin:5px 0 9px}
 .rcPanel{padding:15px 16px 9px;border-radius:18px;max-width:620px;margin:auto}.rcGoals{padding-bottom:7px}.rcGoals span{font-size:11px;display:inline-block;margin-right:9px}.rcGoals>div{margin-bottom:3px;font-size:14px}.rcQuick{margin:9px 0}.rcPick h2{font-size:18px}.rcPick p{font-size:12px}.rcPick label{margin-top:7px}.rcList{max-height:160px}.rcFact{min-height:19px}.rcActions{position:sticky;bottom:0;padding-top:6px;background:#fffdf8}
 }
+.rcList button{grid-template-columns:minmax(0,1fr) 76px 76px}
+.rcMeters b{font-size:clamp(14px,1.42vw,22px)}
+.rcQuick button{white-space:normal;word-break:keep-all}
+@media(max-width:480px){.rcMeters b{font-size:clamp(11px,3.55vw,16px)}.rcSummary h2{font-size:18px}.rcList button{grid-template-columns:minmax(0,1fr) 68px 68px;font-size:11px}}
