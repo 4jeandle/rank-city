@@ -43,7 +43,7 @@ function Island({city,night,chosen,inspect,onTile,losses,peak,heat}:any){
  }}/>
 }
 
-export default function Experiment({onEnter,live,status,canResume}:any){
+export default function Experiment({home,onEnter,live,status,canResume}:any){
  const [source,setSource]=useState<any>(null),[models,setModels]=useState(['',''])
  const [pins,pin]=useState<number[]>(blank),[night,setNight]=useState(false)
  const [inspect,inspectAt]=useState(-1),[note,tell]=useState(''),[detail,open]=useState(false)
@@ -128,7 +128,7 @@ export default function Experiment({onEnter,live,status,canResume}:any){
  }
  if(mission!==null)return <Recovery base={cities[mission]} pins={pins} side={mission?'B':'A'} back={()=>startMission(null)} onEnter={onEnter}/>
  return <div className={'lab'+(night?' dusk':'')}>
- <div className="mast"><div className="wordmark"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="#ee602d" strokeWidth="4"><path d="M3 29V11L10 7V29M13 29V6L20 3V29M22 13L27 10V29"/></svg>RANK CITY</div>
+ <div className="mast"><button onClick={home} className="wordmark" title="첫 가게 도전으로"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="#ee602d" strokeWidth="4"><path d="M3 29V11L10 7V29M13 29V6L20 3V29M22 13L27 10V29"/></svg>RANK CITY</button>
  <button className="origin" onClick={()=>open(true)}>{!live&&status==='추천 자료 확인 중'?'GenRank.com 연결 중 · 가상 미리보기':sourceText} ↗</button>
  <button className="resume" onClick={()=>onEnter(null)}>{canResume?'내 도시 이어하기':'자유 경영'} →</button></div>
  <div className="labbody">

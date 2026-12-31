@@ -12,7 +12,7 @@ const number=(v:number)=>v.toLocaleString('en-US')
 const delta=(v:number)=>(v>0?'+':'')+number(v)
 const money=(v:number)=>(v<0?'−':'')+'₡ '+number(Math.abs(v))
 
-function Miniature({city,focus,hot,edits,select,review}:any){
+export function Miniature({city,focus,hot,edits,select,review}:any){
  const [mode,setMode]=useState(false),[angle,rotate]=useState(1)
  const canvas=useRef<HTMLCanvasElement>(null),pick=useRef<any>(null)
  const cam={a:Math.PI/4*angle,x:0,y:0,zoom:1,preview:true}
