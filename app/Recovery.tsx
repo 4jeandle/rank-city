@@ -12,10 +12,25 @@ const number=(v:number)=>v.toLocaleString('en-US')
 const delta=(v:number)=>(v>0?'+':'')+number(v)
 import {won as money,wonDelta} from '../lib/won.js'
 
-export function Miniature({city,focus,hot,edits,select,review}:any){
+export function Miniature({city,focus,hot,edits,select,review,interactive,simple}:any){
  const [mode,setMode]=useState(false),[angle,rotate]=useState(1)
  const canvas=useRef<HTMLCanvasElement>(null),pick=useRef<any>(null)
- const cam={a:Math.PI/4*angle,x:0,y:0,zoom:1,preview:true}
+ const [pos,move]=useState({x:0,y:0,zoom:1})
+ const touches=useRef(new Map<number,number[]>()),drag=useRef(false)
+ const zoom=(scale:number)=>move(p=>({...p,zoom:Math.min(3,Math.max(.62,p.zoom*scale))}))
+ const cam={a:Math.PI/4*angle,...pos,preview:true}
+ const flat=mode||simple
+ function pan(e:any){
+ const t=touches.current,p=t.get(e.pointerId)
+ if(!p)return
+ const x=e.clientX,y=e.clientY,dx=x-p[0],dy=y-p[1]
+ if(!drag.current&&Math.hypot(dx,dy)<4)return
+ drag.current=true
+ const other=[...t.entries()].find(([id])=>id!==e.pointerId)?.[1]
+ if(other)zoom(Math.hypot(x-other[0],y-other[1])/Math.max(1,Math.hypot(p[0]-other[0],p[1]-other[1])))
+ else move(o=>({...o,x:o.x+dx,y:o.y+dy}))
+ t.set(e.pointerId,[x,y])
+ }
  const items=useMemo(()=>{
  const shapes=scene(city,focus)
  const markers=new Map<number,string>()
@@ -35,16 +50,20 @@ export function Miniature({city,focus,hot,edits,select,review}:any){
  return shapes
  },[city,focus,hot,edits,review])
  useEffect(()=>{
- if(!mode)return
+ if(!flat)return
  const el=canvas.current
  const paint=()=>{if(el.clientWidth&&el.clientHeight)pick.current=raster(el,items,cam)}
  const obs=new ResizeObserver(paint);obs.observe(el);paint()
  return ()=>obs.disconnect()
- },[mode,items,angle])
- return <div className="maquette">
- {mode?<canvas ref={canvas} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();select(pick.current?.(e.clientX-r.left,e.clientY-r.top))}}/>:
+ },[flat,items,angle,pos])
+ return <div className="maquette" onPointerDownCapture={e=>{
+ if(!interactive||(e.target as HTMLElement).tagName!=='CANVAS')return
+ touches.current.set(e.pointerId,[e.clientX,e.clientY]);drag.current=touches.current.size>1
+ ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+ }} onPointerMove={pan} onPointerUp={e=>{touches.current.delete(e.pointerId)}} onPointerCancel={e=>{touches.current.delete(e.pointerId)}} onWheel={e=>{if(interactive)zoom(Math.exp(-e.deltaY*.001))}} onClickCapture={e=>{if(drag.current&&(e.target as HTMLElement).tagName==='CANVAS')e.stopPropagation()}}>
+ {flat?<canvas ref={canvas} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();select(pick.current?.(e.clientX-r.left,e.clientY-r.top))}}/>:
  <Boundary fail={()=>setMode(true)}><Canvas shadows dpr={[1,1.6]} gl={{alpha:true,antialias:true,toneMapping:0}} frameloop="demand" fallback={<button onClick={()=>setMode(true)}>간편 지도로 보기</button>}><Model v={{cam,items,select,compact:true,anim:edits.at(-1)?.i??-1}}/></Canvas></Boundary>}
- <div className="bearing"><button onClick={()=>rotate(angle-2)} aria-label="왼쪽 회전">↶</button><button onClick={()=>rotate(angle+2)} aria-label="오른쪽 회전">↷</button></div>
+ <div className="bearing">{interactive&&<><button aria-label="축소" onClick={()=>zoom(1/1.2)}>−</button><button aria-label="확대" onClick={()=>zoom(1.2)}>＋</button><button aria-label="원위치" onClick={()=>{move({x:0,y:0,zoom:1});rotate(1)}}>◎</button></>}<button onClick={()=>rotate(angle-2)} aria-label="왼쪽 회전">↶</button><button onClick={()=>rotate(angle+2)} aria-label="오른쪽 회전">↷</button></div>
  </div>
 }
 

@@ -1,5 +1,5 @@
 'use client'
-import {useRef,useLayoutEffect,Component} from 'react'
+import {useMemo,useRef,useLayoutEffect,Component} from 'react'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
 import {OrthographicCamera} from '@react-three/drei'
 import {Object3D,Color,InstancedMesh,PCFShadowMap} from 'three'
@@ -34,6 +34,8 @@ function Batch({items,k,v}:any){
  </instancedMesh>
 }
 export function Model({v}:any){
+ const batches=useMemo(()=>[0,1,2].map(k=>v.items.filter(p=>p.k===k)),[v.items])
+ const invalidate=useThree(s=>s.invalidate)
  const {width,height}=useThree(s=>s.size),camera=useRef<any>(null)
  const {a,x,y,zoom}=v.cam,z=(v.compact?Math.min(width/15.95,height/10.4):fit(width,height))*zoom
  useLayoutEffect(()=>{
@@ -41,13 +43,13 @@ export function Model({v}:any){
  c.position.set(Math.sin(a)*24.22,17.7,Math.cos(a)*24.22)
  c.lookAt(0,0,0)
  c.translateX(-x/z);c.translateY((y+height*.018)/z)
- c.zoom=z;c.updateProjectionMatrix()
+ c.zoom=z;c.updateProjectionMatrix();invalidate()
  },[v,width,height])
  return <>
  <OrthographicCamera ref={camera} makeDefault near={.1} far={100}/>
  <hemisphereLight args={['#fffdfa','#e0ecff',1.68]}/>
  <directionalLight position={[-6,12,7]} intensity={2.05} castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-normalBias={.009}/>
- {[0,1,2].map(k=><Batch key={k} items={v.items.filter(p=>p.k===k)} k={k} v={v}/>)}
+ {[0,1,2].map(k=><Batch key={k} items={batches[k]} k={k} v={v}/>)}
  </>
 }
 export class Boundary extends Component<any,{bad:boolean}>{
