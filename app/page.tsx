@@ -8,5 +8,5 @@ export default async function Page({searchParams}:any){
  const q=await searchParams
  const {live,status}=await snapshot()
  const first=live?groups(live).find(c=>c.src?.key===q.district)?.s:undefined
- return <Play seed={live} message={status} first={first} experiment={!!q.trial||q.mode==='lab'}/>
+ return <Play challenge={q.picks?{picks:q.picks,week:q.week}:null} seed={live} message={status} first={first} experiment={!!q.trial||q.mode==='lab'}/>
 }

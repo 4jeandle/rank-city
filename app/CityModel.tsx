@@ -12,7 +12,7 @@ function Batch({items,k,v}:any){
  const mesh=ref.current
  items.forEach((p,i)=>{
  const stage=v.anim===-2&&p.id>=0?Math.min(1,Math.max(0,t*2-(p.id%8+Math.floor(p.id/8))/14)):t
- const grow=(v.anim===-2&&p.id>=0)||(v.anim>=0&&p.id===v.anim)?1-(1-stage)**3:1
+ const grow=v.transition&&p.y>.16&&v.transition[p.id]!=null?1+(v.transition[p.id]-1)*(1-t)**3:(v.anim===-2&&p.id>=0)||(v.anim>=0&&p.id===v.anim)?1-(1-stage)**3:1
  obj.position.set(p.x,p.y*grow,p.z)
  obj.scale.set(p.w,p.h*grow,p.d)
  obj.updateMatrix()
@@ -27,7 +27,7 @@ function Batch({items,k,v}:any){
  if(ref.current.instanceColor)ref.current.instanceColor.needsUpdate=true
  invalidate()
  },[items])
- useFrame((_,dt)=>{if(elapsed.current<1){elapsed.current=Math.min(1,elapsed.current+dt*(v.anim===-2?1.15:2.8));matrices(elapsed.current);invalidate()}})
+ useFrame((_,dt)=>{if(elapsed.current<1){elapsed.current=Math.min(1,elapsed.current+dt*(v.speed??(v.anim===-2?1.15:2.8)));matrices(elapsed.current);invalidate()}})
  return <instancedMesh key={items.length} ref={ref} args={[undefined,undefined,items.length]} receiveShadow castShadow onClick={e=>{e.stopPropagation();if(e.delta<5)v.select(items[e.instanceId]?.id??-1)}}>
  {k===0?<boxGeometry/>:k===1?<dodecahedronGeometry args={[.54,0]}/>:<cylinderGeometry args={[.5,.5,1,12]}/>}
  <meshStandardMaterial flatShading roughness={.88}/>

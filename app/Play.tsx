@@ -10,7 +10,7 @@ import {motion} from 'motion/react'
 import {start} from '../lib/ui.js'
 import {cloud} from '../lib/cloud'
 const useCity=create<{view:any}>(()=>({view:null}))
-export default function Play({seed,message,first,experiment}:any){
+export default function Play({challenge,seed,message,first,experiment}:any){
  const [quick,setQuick]=useState(!experiment)
  const root=useRef<HTMLElement>(null),v=useCity(s=>s.view)
  const [lab,setLab]=useState(true),[live,setLive]=useState(seed),[status,setStatus]=useState(message),[canResume,setResume]=useState(false)
@@ -22,5 +22,5 @@ export default function Play({seed,message,first,experiment}:any){
  },[])
  function launch(city:any,history?:any[]){if(enter.current){enter.current(city,history);setLab(false)}}
 
- return <>{lab&&quick?<Opening live={live} status={status} first={first} onEnter={launch} canResume={canResume} lab={()=>setQuick(false)}/>:lab&&<Experiment home={()=>setQuick(true)} live={live} status={status} canResume={canResume} onEnter={launch}/>}{!lab&&v&&<Boundary fail={v.fail}><motion.div initial={{opacity:0}} animate={{opacity:1}} id="webgl"><Canvas shadows={{type:PCFShadowMap}} frameloop="demand" dpr={[1,1.75]} gl={{alpha:true,antialias:true,preserveDrawingBuffer:true,toneMapping:0}}><Model v={v}/></Canvas></motion.div></Boundary>}<main ref={root} className="relative" hidden={lab}/></>
+ return <>{lab&&quick?<Opening challenge={challenge} live={live} status={status} first={first} onEnter={launch} canResume={canResume} lab={()=>setQuick(false)}/>:lab&&<Experiment home={()=>setQuick(true)} live={live} status={status} canResume={canResume} onEnter={launch}/>}{!lab&&v&&<Boundary fail={v.fail}><motion.div initial={{opacity:0}} animate={{opacity:1}} id="webgl"><Canvas shadows={{type:PCFShadowMap}} frameloop="demand" dpr={[1,1.75]} gl={{alpha:true,antialias:true,preserveDrawingBuffer:true,toneMapping:0}}><Model v={v}/></Canvas></motion.div></Boundary>}<main ref={root} className="relative" hidden={lab}/></>
 }
